@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyMate AI — SDG 4 Learning Platform &amp; Tutor</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+        body { background: #f3f6fb; color: #1f2937; padding: 20px; }
+        .container { max-width: 1020px; margin: 0 auto; }
+        header {
+            background: linear-gradient(135deg, #2563eb, #1e3a8a);
+            color: #fff; padding: 22px 28px; border-radius: 14px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+            margin-bottom: 20px;
+        }
+        header h1 { font-size: 24px; }
+        .badge { background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+        .grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+        @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+        .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
+        .card h2 { font-size: 18px; margin-bottom: 14px; color: #1e3a8a; }
+        .stats { display: flex; gap: 12px; margin-bottom: 16px; }
+        .stat-box { flex: 1; background: #eff6ff; padding: 12px; border-radius: 10px; text-align: center; }
+        .stat-box strong { display: block; font-size: 22px; color: #1d4ed8; }
+        .stat-box span { font-size: 12px; color: #4b5563; }
+        form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        form input { flex: 1; min-width: 120px; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; }
+        form input[type="number"] { max-width: 100px; }
+        form button {
+            background: #2563eb; color: #fff; border: none; padding: 10px 16px;
+            border-radius: 8px; font-weight: 600; cursor: pointer;
+        }
+        form button:hover { background: #1d4ed8; }
+        .task-list { display: flex; flex-direction: column; gap: 10px; }
+        .task-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fafafa;
+        }
+        .task-item.done { background: #eff6ff; border-color: #93c5fd; text-decoration: line-through; color: #6b7280; }
+        .task-actions button {
+            padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
+        }
+        .btn-done { background: #2563eb; color: #fff; }
+        .btn-del { background: #fee2e2; color: #b91c1c; margin-left: 6px; }
+        /* AI Tutor Chat */
+        .chat-box {
+            height: 290px; overflow-y: auto; border: 1px solid #e5e7eb;
+            border-radius: 10px; padding: 12px; background: #f9fafb; margin-bottom: 10px;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .msg { padding: 9px 12px; border-radius: 10px; max-width: 85%; font-size: 14px; line-height: 1.4; }
+        .msg.bot { background: #dbeafe; color: #1e3a8a; align-self: flex-start; }
+        .msg.user { background: #1e3a8a; color: #fff; align-self: flex-end; }
+        .chat-input { display: flex; gap: 8px; }
+        .chat-input input { flex: 1; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; }
+        .chat-input button {
+            background: #1e3a8a; color: #fff; border: none; padding: 10px 16px;
+            border-radius: 8px; font-weight: 600; cursor: pointer;
+        }
+        .hint { font-size: 11px; color: #6b7280; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>StudyMate AI</h1>
+            <p>Personalized Learning Tracker &amp; AI Chatbot Tutor</p>
+        </div>
+        <span class="badge">SDG 4: Quality Education</span>
+    </header>
+
+    <div class="grid">
+        <!-- Left: Study Plan Tracker -->
+        <div class="card">
+            <h2>Personalized Study Plan</h2>
+            <div class="stats">
+                <div class="stat-box"><strong id="totalTasks">0</strong><span>Topics</span></div>
+                <div class="stat-box"><strong id="completedTasks">0</strong><span>Completed</span></div>
+                <div class="stat-box"><strong id="progressPct">0%</strong><span>Progress</span></div>
+                <div class="stat-box"><strong id="studyMins">0m</strong><span>Studied</span></div>
+            </div>
+
+            <form id="taskForm">
+                <input type="text" id="topicName" placeholder="Topic (e.g., Python Loops)" required>
+                <input type="number" id="topicMins" placeholder="Mins" min="5" max="240" value="30" required>
+                <button type="submit">+ Add</button>
+            </form>
+
+            <div class="task-list" id="taskList"></div>
+        </div>
+
+        <!-- Right: AI Tutor Chatbot -->
+        <div class="card">
+            <h2>AI Chatbot Tutor</h2>
+            <div class="chat-box" id="chatBox">
+                <div class="msg bot">Hi! I'm StudyMate AI. Ask me for a <b>study plan</b>, <b>Pomodoro tip</b>, <b>revision strategy</b>, <b>note-taking advice</b>, or type <b>progress</b> for your live summary.</div>
+            </div>
+            <div class="chat-input">
+                <input type="text" id="userQuery" placeholder="Ask your AI tutor...">
+                <button type="button" id="sendBtn">Send</button>
+            </div>
+            <p class="hint">Try asking: "How should I revise for exams?", "Explain Pomodoro", or "progress".</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let tasks = JSON.parse(localStorage.getItem("studyTasks")) || [
+        { id: 1, name: "Data Structures: Arrays", mins: 45, done: true },
+        { id: 2, name: "SQL Joins & Queries", mins: 30, done: false },
+        { id: 3, name: "Python Functions Practice", mins: 40, done: false }
+    ];
+
+    function saveAndRender() {
+        localStorage.setItem("studyTasks", JSON.stringify(tasks));
+        const list = document.getElementById("taskList");
+        list.innerHTML = "";
+
+        tasks.forEach(t => {
+            const div = document.createElement("div");
+            div.className = "task-item" + (t.done ? " done" : "");
+            div.innerHTML = `
+                <div><strong>${t.name}</strong> · <small>${t.mins} min</small></div>
+                <div class="task-actions">
+                    <button class="btn-done" onclick="toggleTask(${t.id})">${t.done ? "Undo" : "Mark Done"}</button>
+                    <button class="btn-del" onclick="deleteTask(${t.id})">✕</button>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+
+        const doneList = tasks.filter(t => t.done);
+        const totalMins = doneList.reduce((sum, t) => sum + Number(t.mins), 0);
+        document.getElementById("totalTasks").textContent = tasks.length;
+        document.getElementById("completedTasks").textContent = doneList.length;
+        document.getElementById("progressPct").textContent = tasks.length ? Math.round((doneList.length / tasks.length) * 100) + "%" : "0%";
+        document.getElementById("studyMins").textContent = totalMins + "m";
+    }
+
+    function toggleTask(id) {
+        tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+        saveAndRender();
+    }
+
+    function deleteTask(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        saveAndRender();
+    }
+
+    document.getElementById("taskForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const name = document.getElementById("topicName").value.trim();
+        const mins = parseInt(document.getElementById("topicMins").value, 10);
+        if (!name || !mins) return;
+        tasks.push({ id: Date.now(), name, mins, done: false });
+        document.getElementById("topicName").value = "";
+        saveAndRender();
+    });
+
+    function getTutorReply(text) {
+        const q = text.toLowerCase();
+        if (q.includes("pomodoro") || q.includes("focus") || q.includes("timer")) {
+            return "Try the Pomodoro technique: study with full focus for 25 minutes, then take a 5-minute break. After 4 rounds, take a longer 15–20 minute break.";
+        }
+        if (q.includes("revise") || q.includes("revision") || q.includes("exam")) {
+            return "Use Active Recall and Spaced Repetition: close your notes, write down everything you remember about a topic, then review only the gaps after 1 day, 3 days, and 7 days.";
+        }
+        if (q.includes("plan") || q.includes("schedule") || q.includes("start")) {
+            return "Start with your hardest topic first while your energy is high. Break large chapters into 30–45 minute tasks and track each one in the left panel.";
+        }
+        if (q.includes("note") || q.includes("summary")) {
+            return "Use the Cornell Method: divide your page into main notes, key cue questions on the left, and a 3-line summary at the bottom.";
+        }
+        if (q.includes("progress") || q.includes("status") || q.includes("summary")) {
+            const doneList = tasks.filter(t => t.done);
+            const mins = doneList.reduce((sum, t) => sum + Number(t.mins), 0);
+            const pending = tasks.length - doneList.length;
+            return `Live Study Summary: ${doneList.length}/${tasks.length} topics completed (${mins} mins studied). You have ${pending} pending topic(s).`;
+        }
+        return "I can help with 'study plan', 'Pomodoro', 'exam revision', 'note-taking', or type 'progress' to check your current study summary.";
+    }
+
+    function sendMessage() {
+        const input = document.getElementById("userQuery");
+        const text = input.value.trim();
+        if (!text) return;
+
+        const chatBox = document.getElementById("chatBox");
+        chatBox.innerHTML += `<div class="msg user">${text}</div>`;
+        input.value = "";
+
+        setTimeout(() => {
+            chatBox.innerHTML += `<div class="msg bot">${getTutorReply(text)}</div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }, 250);
+    }
+
+    document.getElementById("sendBtn").addEventListener("click", sendMessage);
+    document.getElementById("userQuery").addEventListener("keydown", e => {
+        if (e.key === "Enter") sendMessage();
+    });
+
+    saveAndRender();
+</script>
+</body>
+</html>
